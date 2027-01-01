@@ -19,6 +19,10 @@ npm install
 
 Jangan membuat atau mengunggah `.env` berisi rahasia ke GitHub. File `.env.example` hanya template konfigurasi; data login, API key, dan password harus diisi secara lokal.
 
+## Unduh Installer Windows
+
+Installer Windows x64 tersedia di [GitHub Releases](https://github.com/apriandi/wa-api-bulk-multi-materi/releases/latest). Repository ini private, sehingga hanya akun yang memiliki akses repo yang dapat melihat dan mengunduh release.
+
 ## Pilih Cara Menjalankan
 
 ### A. Aplikasi desktop Windows

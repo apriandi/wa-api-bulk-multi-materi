@@ -86,6 +86,7 @@ Installer Windows x64 menyertakan MariaDB Server 11.8.10 portabel. `npm run buil
 - Database `wa_api_bulk` dan seluruh tabel aplikasi dibuat otomatis.
 - File `.env` desktop diset ke konfigurasi `DB_HOST=127.0.0.1`, `DB_PORT=3307`, `DB_USER=root`, dan `DB_NAME=wa_api_bulk`.
 - MariaDB dihentikan ketika aplikasi desktop ditutup.
+- PDF lokal/percobaan di folder `peraturan_pdf` tidak dimasukkan ke installer; tambahkan dokumen yang diperlukan setelah instalasi melalui aplikasi.
 
 Setiap deployment atau pembaruan aplikasi yang mengubah skema database, jalankan migrasi sebelum server dinyalakan:
 ```bash

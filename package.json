@@ -98,7 +98,6 @@
           "migrations/**/*",
           "scripts/portable-mariadb.js",
           "scripts/prepare-mariadb-runtime.js",
-          "peraturan_pdf/**/*",
           ".env.example"
         ]
       },
