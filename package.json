@@ -1,0 +1,153 @@
+{
+  "name": "wa-api-bulk-multi-materi",
+  "version": "3.0.0",
+  "description": "WhatsApp API Bulk & Smart Multi-Regulation Tax Chatbot (KEP-239, PMK, PER Dirjen, PP, UU, SE) with Enable/Disable Topic Control",
+  "author": "apriandi",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node server.js",
+    "setup": "node install.js",
+    "setup:auto": "node install.js --auto",
+    "migrate": "node install.js --migrate-only",
+    "desktop": "npm run prepare:runtime && electron electron-main.js",
+    "clean": "node scripts/clean-build.js",
+    "check:build-runtime": "node scripts/check-build-runtime.js",
+    "prepare:runtime": "node scripts/prepare-node-runtime.js",
+    "prepare:mariadb": "node scripts/prepare-mariadb-runtime.js",
+    "build:win": "npm run check:build-runtime && npm run clean && npm run prepare:runtime && npm run prepare:mariadb && electron-builder --win --x64",
+    "build:win:clean": "npm run build:win"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.4.0",
+    "@whiskeysockets/baileys": "^7.4.0",
+    "axios": "^1.23.0",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "csurf": "^1.11.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-mysql-session": "^3.0.3",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.18.1",
+    "fast-ai-text-summary": "^3.0.0",
+    "fastembed": "^3.0.0",
+    "helmet": "^9.0.0",
+    "mime-types": "^3.0.2",
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "node-llama-cpp": "^3.22.5",
+    "nodemailer": "^11.4.1",
+    "pdf-parse": "^2.4.5",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "overrides": {
+    "onnxruntime-node": "1.30.0",
+    "onnxruntime-common": "1.30.0",
+    "csurf": {
+      "cookie": "^0.7.2"
+    },
+    "express-mysql-session": {
+      "mysql2": "^3.27.0"
+    },
+    "extract-zip": "2.0.1",
+    "tar": "8.2.2",
+    "glob": "15.0.14",
+    "minimatch": "11.0.25",
+    "plist": "5.0.1",
+    "rimraf": "6.1.5",
+    "semver": "7.8.6",
+    "temp": "0.9.4"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "id.projectandi.wa-api-bulk",
+    "productName": "WA API Bulk Multi Materi",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron-main.js",
+      "electron-preload.js",
+      "package.json",
+      "assets/**/*"
+    ],
+    "icon": "assets/bot-icon.ico",
+    "electronDist": "node_modules/electron/dist",
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "app",
+        "filter": [
+          "server.js",
+          "install.js",
+          "package.json",
+          "package-lock.json",
+          "node_modules/**/*",
+          "inc/**/*",
+          "modules/**/*",
+          "routes/**/*",
+          "tools/**/*",
+          "migrations/**/*",
+          "peraturan_pdf/**/*",
+          ".env.example"
+        ]
+      },
+      {
+        "from": "build-runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build-runtime/node_modules/npm",
+        "to": "runtime/node_modules/npm",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build-runtime/node_modules",
+        "to": "runtime/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build-runtime/mariadb",
+        "to": "runtime/mariadb",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "assets/bot-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-Setup-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "include": "build/installer.nsh",
+      "shortcutName": "WA API Bulk Multi Materi"
+    }
+  }
+}

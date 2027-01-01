@@ -1,0 +1,28 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Local credentials and runtime data
+auth/
+auth_info_baileys/
+backups/
+logs/
+node_modules/
+uploads/
+peraturan_pdf/
+peraturan_text/
+pdf_index_cache.json
+.db-migration-success.json
+*.pdf
+
+# Generated or temporary files
+*.log
+*.tmp
+*.bak
+*.part
+npm-debug.log*
+dist/
+dist-electron/
+build-runtime/
+mariadb-*.zip
