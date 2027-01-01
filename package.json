@@ -9,7 +9,7 @@
     "setup": "node install.js",
     "setup:auto": "node install.js --auto",
     "migrate": "node install.js --migrate-only",
-    "desktop": "npm run prepare:runtime && electron electron-main.js",
+    "desktop": "npm run prepare:runtime && npm run prepare:mariadb && electron electron-main.js",
     "clean": "node scripts/clean-build.js",
     "check:build-runtime": "node scripts/check-build-runtime.js",
     "prepare:runtime": "node scripts/prepare-node-runtime.js",
@@ -149,5 +149,12 @@
       "include": "build/installer.nsh",
       "shortcutName": "WA API Bulk Multi Materi"
     }
+  },
+  "allowScripts": {
+    "@whiskeysockets/baileys@7.4.0": true,
+    "electron-winstaller@5.4.0": true,
+    "node-llama-cpp@3.22.5": true,
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true
   }
 }

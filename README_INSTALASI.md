@@ -33,6 +33,7 @@ wa-api-bulk-multi-materi/
    ```bash
    npm start
    ```
+   Mode server ini memakai layanan MySQL/MariaDB yang sudah berjalan sesuai konfigurasi `.env`; `npm start` tidak menyalakan MariaDB portabel.
 5. Buka dashboard Web Admin di `http://localhost:3000/wa-api/admin/chatbot` dan scan QR WhatsApp.
 
 ## Build Aplikasi Desktop Windows 64-bit
@@ -53,6 +54,8 @@ Untuk menjalankan desktop langsung dari source:
 ```bash
 npm run desktop
 ```
+
+Perintah ini menyiapkan runtime Node.js dan mengunduh/mengekstrak MariaDB portabel jika belum tersedia. Tidak perlu build installer penuh untuk menjalankan desktop dari source.
 
 Pada instalasi desktop, `.env` pertama kali dibuat dari `.env.example` di folder data aplikasi pengguna. Koneksi MySQL tetap dibaca hanya dari file `.env` tersebut.
 
@@ -75,7 +78,7 @@ npm run build:win
 
 ## Paket Desktop dengan MariaDB Portabel
 
-Installer Windows x64 menyertakan MariaDB Server 11.8.3 portabel. Pada instalasi atau startup pertama:
+Installer Windows x64 menyertakan MariaDB Server 11.8.10 portabel. Pada instalasi atau startup pertama:
 
 - Data MariaDB dibuat di folder data aplikasi pengguna.
 - Server database lokal dijalankan pada `127.0.0.1:3307`.
