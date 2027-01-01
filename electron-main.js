@@ -5,8 +5,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const net = require('net');
 const mysql = require('mysql2/promise');
+const { startPortableMariaDB } = require('./scripts/portable-mariadb');
 
 let serverProcess = null;
 let cmdProcess = null;
@@ -160,28 +160,6 @@ function getMariaDBRoot(appRoot) {
   return path.join(getRuntimeDir(appRoot), 'mariadb');
 }
 
-function waitForTcpPort(host, port, timeoutMs = 30000) {
-  const started = Date.now();
-  return new Promise((resolve, reject) => {
-    const probe = () => {
-      const socket = net.connect({ host, port });
-      socket.once('connect', () => {
-        socket.destroy();
-        resolve(true);
-      });
-      socket.once('error', () => {
-        socket.destroy();
-        if (Date.now() - started >= timeoutMs) {
-          reject(new Error(`MariaDB tidak siap pada ${host}:${port}`));
-          return;
-        }
-        setTimeout(probe, 500);
-      });
-    };
-    probe();
-  });
-}
-
 async function configureMariaDBRootPassword(mariadbRoot, envFile) {
   const entries = readEnvFile(envFile);
   const password = String(entries.get('DB_PASS') || '');
@@ -271,73 +249,21 @@ async function shutdownDesktopServices() {
 
 async function startBundledMariaDB(appRoot, envFile) {
   const mariadbRoot = getMariaDBRoot(appRoot);
-  const mysqld = path.join(mariadbRoot, 'bin', 'mysqld.exe');
-  if (!fs.existsSync(mysqld)) {
-    appendStartupLog('[WARN] MariaDB portabel tidak ditemukan pada paket desktop.');
-    return false;
-  }
-
   const runtimeData = app.isPackaged
     ? path.join(app.getPath('userData'), 'mariadb-data')
     : path.join(appRoot, '.mariadb-data');
-  fs.mkdirSync(runtimeData, { recursive: true });
-
-  const installMarker = path.join(runtimeData, 'initialized.marker');
-  if (!fs.existsSync(installMarker)) {
-    setStartupStatus('Menginisialisasi MariaDB portabel...');
-    appendStartupLog('[START] Inisialisasi data MariaDB portabel pertama kali.');
-    const initTool = path.join(mariadbRoot, 'bin', 'mariadb-install-db.exe');
-    const initializer = fs.existsSync(initTool)
-      ? initTool
-      : path.join(mariadbRoot, 'bin', 'mysql_install_db.exe');
-    if (!fs.existsSync(initializer)) {
-      appendStartupLog('[ERROR] Tool inisialisasi MariaDB tidak ditemukan.');
-      return false;
-    }
-    const initialized = await new Promise((resolve) => {
-      const initProcess = spawn(initializer, [
-        `--datadir=${runtimeData}`,
-        '--silent'
-      ], {
-        cwd: mariadbRoot,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe']
-      });
-      initProcess.stdout.on('data', (chunk) => appendStartupLog(chunk.toString()));
-      initProcess.stderr.on('data', (chunk) => appendStartupLog(chunk.toString()));
-      initProcess.on('error', (error) => {
-        appendStartupLog(`[ERROR] MariaDB gagal diinisialisasi: ${error.message}`);
-        resolve(false);
-      });
-      initProcess.on('exit', (code) => resolve(code === 0));
-    });
-    if (!initialized) return false;
-    fs.writeFileSync(installMarker, JSON.stringify({ initializedAt: new Date().toISOString() }), 'utf8');
-  }
-
-  setStartupStatus('Menyalakan MariaDB portabel...');
-  appendStartupLog('[START] Menjalankan MariaDB pada 127.0.0.1:3307');
-  mariadbProcess = spawn(mysqld, [
-    '--console',
-    `--datadir=${runtimeData}`,
-    '--bind-address=127.0.0.1',
-    '--port=3307',
-    '--character-set-server=utf8mb4',
-    '--collation-server=utf8mb4_unicode_ci',
-    '--skip-name-resolve'
-  ], {
-    cwd: mariadbRoot,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-  mariadbProcess.stdout.on('data', (chunk) => appendStartupLog(chunk.toString()));
-  mariadbProcess.stderr.on('data', (chunk) => appendStartupLog(chunk.toString()));
-  mariadbProcess.on('error', (error) => appendStartupLog(`[ERROR] MariaDB gagal dijalankan: ${error.message}`));
-  mariadbProcess.on('exit', (code) => appendStartupLog(`[MARIADB] MariaDB berhenti dengan kode ${code || 0}.`));
-
+  setStartupStatus('Menyiapkan MariaDB portabel...');
   try {
-    await waitForTcpPort('127.0.0.1', 3307, 30000);
-    await configureMariaDBRootPassword(mariadbRoot, envFile);
+    const instance = await startPortableMariaDB({
+      mariadbRoot,
+      dataDir: runtimeData,
+      host: '127.0.0.1',
+      port: 3307,
+      password: String(readEnvFile(envFile).get('DB_PASS') || ''),
+      log: appendStartupLog
+    });
+    mariadbProcess = instance.process;
+    if (instance.reused) appendStartupLog('[INFO] Database lokal yang sudah berjalan akan digunakan.');
     appendStartupLog('[OK] MariaDB portabel siap pada 127.0.0.1:3307');
     return true;
   } catch (error) {
@@ -373,6 +299,7 @@ async function runInstallerMigration(appRoot, envFile) {
       ...process.env,
       ENV_FILE: envFile,
       WA_DESKTOP_USER_DATA: app.getPath('userData'),
+      MARIADB_ROOT: getMariaDBRoot(appRoot),
       PATH: `${runtimeDir};${process.env.PATH || ''}`
     };
     const migration = spawn(nodeExe, ['install.js', '--migrate-only', '--skip-npm'], {

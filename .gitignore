@@ -12,6 +12,7 @@ node_modules/
 uploads/
 peraturan_pdf/
 peraturan_text/
+.mariadb-data/
 pdf_index_cache.json
 .db-migration-success.json
 *.pdf

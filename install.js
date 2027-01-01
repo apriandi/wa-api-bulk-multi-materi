@@ -25,7 +25,9 @@ const isMigrateOnly = args.has('--migrate-only');
 const skipNpm = args.has('--skip-npm');
 
 const ROOT_DIR = __dirname;
-const ENV_FILE = path.join(ROOT_DIR, '.env');
+const ENV_FILE = process.env.ENV_FILE
+  ? path.resolve(process.env.ENV_FILE)
+  : path.join(ROOT_DIR, '.env');
 const ENV_EXAMPLE_FILE = path.join(ROOT_DIR, '.env.example');
 
 const REQUIRED_DATABASE_TABLES = [
@@ -215,6 +217,7 @@ function writeEnvFile(envObj) {
     `DB_USER=${env.DB_USER || ''}`,
     `DB_PASS=${env.DB_PASS || ''}`,
     `DB_NAME=${env.DB_NAME || ''}`,
+    `DB_USE_BUNDLED=${env.DB_USE_BUNDLED || 'true'}`,
     '',
     '# ==========================================',
     '# KONFIGURASI MULTI-AI RAG (OPSIONAL)',
@@ -260,7 +263,11 @@ async function setupEnvInteractive() {
     } else {
       logOk('Menggunakan file .env yang sudah ada.');
     }
-    return parseEnvFile(ENV_FILE);
+    const config = parseEnvFile(ENV_FILE);
+    for (const key of Object.keys(config)) {
+      if (process.env[key] !== undefined) config[key] = process.env[key];
+    }
+    return config;
   }
 
   const rl = readline.createInterface({
@@ -276,6 +283,11 @@ async function setupEnvInteractive() {
     existing.DB_USER = await askQuestion(rl, 'MySQL User', existing.DB_USER || '');
     existing.DB_PASS = await askQuestion(rl, 'MySQL Password', existing.DB_PASS || '');
     existing.DB_NAME = await askQuestion(rl, 'Nama Database', existing.DB_NAME || '');
+    existing.DB_USE_BUNDLED = await askQuestion(
+      rl,
+      'Gunakan MariaDB portabel bawaan Windows (true/false)',
+      existing.DB_USE_BUNDLED || 'true'
+    );
     existing.ADMIN_USERNAME = await askQuestion(
       rl,
       'Username Login Web Admin',
@@ -315,6 +327,33 @@ function installDependencies() {
     throw new Error(`Gagal menjalankan npm install: ${err.message}`);
   }
   logOk('Seluruh dependensi npm berhasil terinstal.');
+}
+
+async function withPortableMariaDB(envCfg, callback) {
+  const {
+    shouldUsePortableMariaDB,
+    startPortableMariaDB,
+    stopPortableMariaDB
+  } = require('./scripts/portable-mariadb');
+  if (!shouldUsePortableMariaDB(envCfg)) return callback();
+
+  const dataDir = process.env.WA_DESKTOP_USER_DATA
+    ? path.join(process.env.WA_DESKTOP_USER_DATA, 'mariadb-data')
+    : path.join(ROOT_DIR, '.mariadb-data');
+  const instance = await startPortableMariaDB({
+    projectRoot: ROOT_DIR,
+    mariadbRoot: process.env.MARIADB_ROOT || undefined,
+    dataDir,
+    host: '127.0.0.1',
+    port: parseDatabasePort(envCfg.DB_PORT),
+    password: envCfg.DB_PASS || '',
+    log: logInfo
+  });
+  try {
+    return await callback();
+  } finally {
+    await stopPortableMariaDB(instance, logWarn);
+  }
 }
 
 function quoteMysqlIdentifier(value) {
@@ -480,15 +519,17 @@ async function main() {
   checkNodeVersion();
   const envCfg = await setupEnvInteractive();
   installDependencies();
-  await runDatabaseMigration(envCfg);
-  verifySyntax();
+  await withPortableMariaDB(envCfg, async () => {
+    await runDatabaseMigration(envCfg);
+    verifySyntax();
+  });
 
   const port = envCfg.PORT || '3000';
   const basePath = envCfg.BASE_PATH || '/wa-api';
   console.log('\n====================================================================');
   console.log(' ✅ INSTALASI & MIGRASI BERHASIL!');
   console.log('====================================================================');
-  console.log(` 1. Jalankan server : npm start  (atau: pm2 start server.js --name wa-api)`);
+  console.log(` 1. Jalankan server : npm start  (atau: pm2 start npm --name wa-api -- start)`);
   console.log(` 2. Buka Web Admin  : http://localhost:${port}${basePath}/admin/chatbot`);
   console.log(' 3. Login Admin     : Gunakan kredensial login yang tersimpan di konfigurasi lingkungan aplikasi');
   console.log('====================================================================\n');

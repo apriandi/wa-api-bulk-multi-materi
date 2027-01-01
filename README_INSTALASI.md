@@ -28,12 +28,13 @@ wa-api-bulk-multi-materi/
    cd wa-api-bulk-multi-materi
    node install.js
    ```
-3. Ikuti panduan pengisian koneksi MySQL (`DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`) dan akun login admin. Installer akan otomatis menginstal dependensi (`npm install`) dan membuat seluruh tabel serta materi bawaan. Nilai rahasia contoh akan diganti dengan nilai acak; password admin tersimpan di `.env`.
+3. Ikuti panduan pengisian koneksi database (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`) dan akun login admin. Pada Windows, koneksi default `127.0.0.1:3307` otomatis memakai MariaDB portabel: installer menyiapkan server lokal dan membuat database/tabel. Untuk MySQL/MariaDB eksternal, isi host dan port server tersebut. Installer menginstal dependensi dan membuat materi bawaan; nilai rahasia contoh diganti dengan nilai acak dan password admin tersimpan di `.env`.
 4. Jalankan server:
    ```bash
    npm start
    ```
-   Mode server ini memakai layanan MySQL/MariaDB yang sudah berjalan sesuai konfigurasi `.env`; `npm start` tidak menyalakan MariaDB portabel.
+   Untuk konfigurasi lokal `127.0.0.1:3307`, `npm start` otomatis menyalakan MariaDB portabel dan memeriksa/memutakhirkan database sebelum server berjalan. Atur `DB_USE_BUNDLED=false` bila menggunakan database eksternal pada port tersebut.
+   Di Windows x64, mode server otomatis menyiapkan MariaDB portabel untuk konfigurasi lokal `127.0.0.1:3307`. Pada sistem operasi lain, atur koneksi database eksternal dan `DB_USE_BUNDLED=false`.
 5. Buka dashboard Web Admin di `http://localhost:3000/wa-api/admin/chatbot` dan scan QR WhatsApp.
 
 ## Build Aplikasi Desktop Windows 64-bit
@@ -78,7 +79,7 @@ npm run build:win
 
 ## Paket Desktop dengan MariaDB Portabel
 
-Installer Windows x64 menyertakan MariaDB Server 11.8.10 portabel. Pada instalasi atau startup pertama:
+Installer Windows x64 menyertakan MariaDB Server 11.8.10 portabel. `npm run build:win` menyiapkan runtime MariaDB sebelum membuat installer. Pada instalasi atau startup pertama:
 
 - Data MariaDB dibuat di folder data aplikasi pengguna.
 - Server database lokal dijalankan pada `127.0.0.1:3307`.
@@ -109,7 +110,7 @@ Server hanya memverifikasi skema saat berjalan dan akan menolak koneksi database
    ```bash
    node install.js --migrate-only
    ```
-5. Restart aplikasi (`pm2 restart wa-api` atau `npm start`).
+5. Jalankan ulang aplikasi dengan `npm start` (atau `pm2 restart wa-api` jika PM2 sudah dikonfigurasi untuk menjalankan `npm start`).
 
 ## Cara Menggunakan Fitur Multi-Materi di Web Admin
 1. **Enable / Disable Materi:** Pada bagian **1. Manajemen Materi & Peraturan**, klik tombol **AKTIF / NONAKTIF** pada baris materi mana pun. Begitu dinonaktifkan, seluruh PDF, Knowledge Base, entri `ai_learned_*`, dan menu salam untuk materi tersebut langsung berhenti dipakai bot secara *real-time*.

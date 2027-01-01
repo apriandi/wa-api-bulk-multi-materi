@@ -35,28 +35,31 @@ Desktop menggunakan MariaDB lokal di `127.0.0.1:3307`. File `.env` desktop dibua
 
 ### B. Mode server/API
 
-Mode ini menggunakan server MySQL/MariaDB yang Anda sediakan sendiri; `npm start` tidak menyalakan MariaDB portabel.
+Pada Windows, konfigurasi default `127.0.0.1:3307` memakai MariaDB portabel. `npm start` akan menyiapkan MariaDB, membuat atau memutakhirkan database/tabel, lalu menjalankan server. Jika `.env` belum ada, file tersebut dibuat otomatis dari template dengan secret aplikasi acak. Periksa `ADMIN_USERNAME` dan `ADMIN_PASSWORD` di `.env` untuk login.
 
-1. Salin template konfigurasi:
+Untuk memakai MySQL/MariaDB eksternal, siapkan konfigurasi lokal:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-2. Edit `.env`. Isi setidaknya koneksi database (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME`) dan kredensial admin. Gunakan nilai rahasia yang kuat.
-3. Pastikan MySQL/MariaDB aktif, lalu siapkan tabel aplikasi:
+Edit `.env` dengan koneksi dan kredensial database eksternal. Gunakan `DB_USE_BUNDLED=false` jika server eksternal berjalan di `127.0.0.1:3307`. Pada host/port eksternal lainnya, aplikasi menggunakan konfigurasi tersebut tanpa menyalakan MariaDB portabel.
+
+Siapkan database eksternal dan tabel aplikasi:
 
    ```powershell
    npm run setup
    ```
 
-4. Jalankan server:
+Jalankan server:
 
    ```powershell
    npm start
    ```
 
-5. Buka `http://localhost:3000/wa-api/admin/chatbot` (sesuaikan `PORT` dan `BASE_PATH` di `.env` bila diubah) dan login memakai kredensial admin dari `.env`.
+Buka `http://localhost:3000/wa-api/admin/chatbot` (sesuaikan `PORT` dan `BASE_PATH` di `.env` bila diubah) dan login memakai kredensial admin dari `.env`.
+
+MariaDB portabel hanya tersedia untuk Windows x64. Di sistem operasi lain, gunakan database eksternal. Untuk desktop dan installer Windows, MariaDB portabel tetap disiapkan otomatis.
 
 ## Penggunaan Awal
 
