@@ -207,6 +207,11 @@ async function main() {
   assert(deletableTopic.reloaded);
   assert.match(deleteResult.request.session.flash.text, /berhasil dihapus/);
 
+  const malformedDelete = createHarness();
+  const malformedResult = await malformedDelete.invoke('POST', `${base}/delete`, null);
+  assert.match(malformedResult.request.session.flash.text, /Gagal menghapus topik/);
+  assert.deepStrictEqual(malformedDelete.calls, []);
+
   const saveTopic = createHarness();
   await saveTopic.invoke('POST', `${base}/save`, {
     topic_code: 'new_topic',

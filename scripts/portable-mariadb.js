@@ -102,21 +102,9 @@ async function setRootPassword(port, password) {
   let connection = null;
   try {
     try {
-      connection = await mysql.createConnection({
-        host: '127.0.0.1',
-        port,
-        user: 'root',
-        password: '',
-        multipleStatements: false
-      });
+      connection = await connectRoot(port, '');
     } catch {
-      connection = await mysql.createConnection({
-        host: '127.0.0.1',
-        port,
-        user: 'root',
-        password,
-        multipleStatements: false
-      });
+      connection = await connectRoot(port, password);
     }
 
     await connection.execute("SET PASSWORD FOR 'root'@'localhost' = PASSWORD(?)", [password]);
@@ -129,6 +117,20 @@ async function setRootPassword(port, password) {
   } finally {
     if (connection) await connection.end();
   }
+}
+
+async function connectRoot(port, password) {
+  const connection = await mysql.createConnection({
+    host: '127.0.0.1',
+    port,
+    user: 'root',
+    password,
+    multipleStatements: false
+  });
+  connection.on('error', (error) => {
+    console.warn('[MariaDB] Koneksi root mengalami error:', error.message);
+  });
+  return connection;
 }
 
 async function startPortableMariaDB({

@@ -944,7 +944,7 @@ module.exports = function registerAdminChatbotRoutes(app, ctx) {
                 if (details) {
                   details.style.display = 'block';
                   details.innerHTML =
-                    '<div>Model: <b>' + String(data.result.modelId || '-').replace(/[<>&]/g, '') + '</b></div>' +
+                    '<div>Model: <b>' + escapeHtml(data.result.modelId || '-') + '</b></div>' +
                     '<div>Dimensi vektor: <b>' + Number(data.result.dimensions || 0) + '</b></div>' +
                     '<div>Waktu inferensi: <b>' + Number(data.result.inferenceMs || 0) + ' ms</b></div>' +
                     '<div>Model sudah dimuat: <b>' + (data.result.modelLoaded ? 'Ya' : 'Belum') + '</b></div>';
@@ -1131,12 +1131,14 @@ module.exports = function registerAdminChatbotRoutes(app, ctx) {
               details.textContent = '';
             }
             let progressTimer = null;
+            let progressPollWarningLogged = false;
             const pollProgress = async () => {
               try {
                 const pollResp = await fetch('${BASE_PATH}/admin/chatbot/transformers/status', {
                   headers: { 'x-csrf-token': SIM_CSRF }
                 });
                 const pollData = await pollResp.json();
+                progressPollWarningLogged = false;
                 const progress = pollData.result?.progress;
                 if (progress) {
                   statusText.textContent =
@@ -1153,7 +1155,12 @@ module.exports = function registerAdminChatbotRoutes(app, ctx) {
                       ' | Kemajuan: ' + Number(progress.progress || 0) + '%';
                   }
                 }
-              } catch (_) {}
+              } catch (err) {
+                if (!progressPollWarningLogged) {
+                  console.warn('[AdminChatbot] Gagal memuat progress Transformers:', err);
+                  progressPollWarningLogged = true;
+                }
+              }
             };
             progressTimer = setInterval(pollProgress, 600);
             await pollProgress();
@@ -1174,7 +1181,7 @@ module.exports = function registerAdminChatbotRoutes(app, ctx) {
                 if (details) {
                   details.style.display = 'block';
                   details.innerHTML =
-                    '<div>Model: <b>' + String(data.result.modelId || '-').replace(/[<>&]/g, '') + '</b></div>' +
+                    '<div>Model: <b>' + escapeHtml(data.result.modelId || '-') + '</b></div>' +
                     '<div>Dimensi vektor: <b>' + Number(data.result.dimensions || 0) + '</b></div>' +
                     '<div>Waktu inferensi: <b>' + Number(data.result.inferenceMs || 0) + ' ms</b></div>' +
                     '<div>Pipeline sudah dimuat: <b>' + (data.result.modelLoaded ? 'Ya' : 'Belum') + '</b></div>';
@@ -4676,20 +4683,20 @@ module.exports = function registerAdminChatbotRoutes(app, ctx) {
     adminSession,
     csrfProtection,
     async (req, res) => {
-      const id = parsePositiveId(req.body.id);
-      if (!id) {
-        return redirectWithFlash(
-          req,
-          res,
-          `${BASE_PATH}/admin/chatbot/topics`,
-          'ID topik tidak valid.',
-          'danger'
-        );
-      }
-
       let conn = null;
       let transactionStarted = false;
       try {
+        const id = parsePositiveId(req.body.id);
+        if (!id) {
+          return redirectWithFlash(
+            req,
+            res,
+            `${BASE_PATH}/admin/chatbot/topics`,
+            'ID topik tidak valid.',
+            'danger'
+          );
+        }
+
         conn = await db.getConnection();
         await conn.beginTransaction();
         transactionStarted = true;

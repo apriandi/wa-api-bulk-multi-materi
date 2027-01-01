@@ -5,8 +5,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const projectRoot = path.resolve(__dirname, '..');
 const envFile = path.join(projectRoot, '.env');
-process.env.ENV_FILE = envFile;
-const installer = require('../install');
+let installer = null;
 const {
   shouldUsePortableMariaDB,
   startPortableMariaDB,
@@ -18,18 +17,32 @@ let mariaProcess = null;
 let mariaInstance = null;
 let receivedSignal = null;
 
+function getInstaller() {
+  if (installer) return installer;
+  const previousEnvFile = process.env.ENV_FILE;
+  process.env.ENV_FILE = envFile;
+  try {
+    installer = require('../install');
+    return installer;
+  } finally {
+    if (previousEnvFile === undefined) delete process.env.ENV_FILE;
+    else process.env.ENV_FILE = previousEnvFile;
+  }
+}
+
 function ensureEnvFile() {
   if (fs.existsSync(envFile)) return;
   const exampleFile = path.join(projectRoot, '.env.example');
   if (!fs.existsSync(exampleFile)) {
     throw new Error('File .env tidak ada dan .env.example tidak ditemukan.');
   }
-  installer.writeEnvFile(installer.parseEnvFile(exampleFile));
+  const install = getInstaller();
+  install.writeEnvFile(install.parseEnvFile(exampleFile));
   console.log('File .env dibuat dengan secret acak. Periksa kredensial admin di file tersebut.');
 }
 
 function readStartupConfig() {
-  const config = installer.parseEnvFile(envFile);
+  const config = getInstaller().parseEnvFile(envFile);
   for (const key of ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASS', 'DB_NAME', 'DB_USE_BUNDLED']) {
     if (process.env[key] !== undefined) config[key] = process.env[key];
   }
@@ -68,11 +81,11 @@ function handleSignal(signal) {
   }
 }
 
-process.on('SIGINT', () => handleSignal('SIGINT'));
-process.on('SIGTERM', () => handleSignal('SIGTERM'));
-
 async function main() {
   try {
+    process.env.ENV_FILE = envFile;
+    process.on('SIGINT', () => handleSignal('SIGINT'));
+    process.on('SIGTERM', () => handleSignal('SIGTERM'));
     ensureEnvFile();
     const config = readStartupConfig();
     if (shouldUsePortableMariaDB(config)) {
@@ -111,9 +124,19 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  if (!receivedSignal) {
-    console.error(`[ERROR] ${error.message}`);
-    process.exitCode = 1;
-  }
-});
+module.exports = {
+  ensureEnvFile,
+  handleSignal,
+  main,
+  readStartupConfig,
+  runNodeScript
+};
+
+if (require.main === module) {
+  main().catch((error) => {
+    if (!receivedSignal) {
+      console.error(`[ERROR] ${error.message}`);
+      process.exitCode = 1;
+    }
+  });
+}
